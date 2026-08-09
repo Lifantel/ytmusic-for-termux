@@ -161,10 +161,6 @@ def get_playlist_items() -> list[dict]:
     return []
 
 def _normalize_video_url(url: str) -> str:
-    """
-    Kısa linkleri (youtu.be), YouTube Music linklerini ve kirli URL parametrelerini 
-    standart 'www.youtube.com/watch?v=...' linkine dönüştürür.
-    """
     from urllib.parse import urlparse, parse_qs
     parsed = urlparse(url)
     
@@ -183,7 +179,6 @@ def _normalize_video_url(url: str) -> str:
 
 
 def fetch_single_video(url: str) -> dict | None:
-    """Tek bir video'nun id ve title bilgisini hata vermeden yt-dlp ile çeker."""
     url = _normalize_video_url(url) 
     
     cmd = [
@@ -219,7 +214,6 @@ def fetch_single_video(url: str) -> dict | None:
     return None
 
 def add_to_cache(items: list[dict]) -> list[dict]:
-    """Kullanıcıdan link alarak cache'e şarkı ekler."""
     url = input("\nEklemek istediğiniz şarkının YouTube linkini girin: ").strip()
     if not url:
         print("[!] Link girilmedi.\n")
@@ -244,7 +238,6 @@ def add_to_cache(items: list[dict]) -> list[dict]:
 
 
 def remove_from_cache(items: list[dict]) -> list[dict]:
-    """Listeden şarkı seçerek cache'den çıkarır."""
     if not items:
         print("[!] Liste boş.\n")
         return items
@@ -292,12 +285,30 @@ def show_menu() -> None:
     print("4 - İlk şarkıyı seç, sonrasını karışık çal")
     print("5 - Cache'e şarkı ekle (link ile)")
     print("6 - Cache'den şarkı çıkar")
+    print("7 - Numaradan başlayıp sırayla çal")
     print("0 - Çıkış")
 
 
 def select_song(items: list[dict]) -> None:
     for i, item in enumerate(items, start=1):
         print(f"{i:>4}. {item['title']}")
+
+def play_from_number(items: list[dict]) -> None:
+    select_song(items)
+    choice = input("\nBaşlangıç şarkısının numarası: ").strip()
+    if not choice.isdigit():
+        print("[!] Sayı girin.")
+        return
+
+    idx = int(choice) - 1
+    if not (0 <= idx < len(items)):
+        print(f"[!] 1 ile {len(items)} arasında girin.")
+        return
+
+    print(f"\n[+] {items[idx]['title']} şarkısından itibaren sırayla çalınıyor...\n")
+    for item in items[idx:]:
+        play_audio(item["id"], item["title"])
+
 
 
 def main() -> None:
@@ -365,6 +376,9 @@ def main() -> None:
 
         elif mode == "6":
             items = remove_from_cache(items)
+
+        elif mode == "7":
+            play_from_number(items)
 
         else:
             print("[!] Geçersiz seçim.")
