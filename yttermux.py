@@ -337,7 +337,7 @@ def main() -> None:
             shuffled = items[:]
             random.shuffle(shuffled)
             for item in shuffled:
-                play_audio(item["id"], item["shuffled"])
+                play_audio(item["id"], item["title"])
 
         elif mode == "3":
             select_song(items)
