@@ -23,8 +23,8 @@ SLEEP_BETWEEN_CHUNKS = 1.5
 CACHE_THRESHOLD = 1
 
 PLAYER_CLIENTS: list[str | None] = [
-    "web_music,web",
     None,
+    "web_music,web",
     "tv",
     "mweb",
     "ios",
@@ -126,7 +126,6 @@ def ytdlp_base_cmd() -> list[str]:
 def fetch_chunk(start: int, end: int) -> list[dict]:
     cmd = ytdlp_base_cmd() + [
         "--flat-playlist",
-        "--extractor-args", "youtube:player_client=web_music,web",
         "--playlist-items", f"{start}-{end}",
         "--print", "%(id)s|||%(title)s",
         PLAYLIST_URL,
