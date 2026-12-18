@@ -11,7 +11,7 @@ from datetime import datetime
 from urllib.parse import parse_qs, urlparse
 
 
-RAW_URL = "PlaylistURL"
+RAW_URL = ""
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 COOKIES_FILE = os.path.join(SCRIPT_DIR, "cookies.txt")
@@ -192,6 +192,10 @@ def get_playlist_items() -> list[dict]:
 
     if cached:
         print(f"[i] Cache: {len(cached)} şarkı (son güncelleme: {cache.get('last_updated') or 'hiç'})")
+
+    if not PLAYLIST_URL:
+        print("[i] Playlist linki tanımlı değil, sadece cache kullanılıyor.\n")
+        return cached
 
     fresh = fetch_from_youtube()
 
@@ -401,19 +405,12 @@ def check_dependencies() -> None:
 def main() -> None:
     check_dependencies()
 
-    if RAW_URL == "PlaylistURL":
-        print("[!] Önce scriptin başındaki RAW_URL değişkenine playlist linkini yazın.")
-        sys.exit(1)
-
     items = get_playlist_items()
 
-    if not items:
-        print("[!] Hiç şarkı bulunamadı.")
-        print("    yt-dlp'yi güncelleyin: pip install -U \"yt-dlp[default]\"")
-        print("    cookies.txt dosyasını scriptin yanına koyun.")
-        sys.exit(1)
-
-    print(f"Toplam {len(items)} şarkı yüklendi.")
+    if items:
+        print(f"Toplam {len(items)} şarkı yüklendi.")
+    else:
+        print("[i] Liste boş. Menüden 5 ile link ekleyerek şarkı ekleyebilirsiniz.")
 
     while True:
         show_menu()
@@ -425,6 +422,8 @@ def main() -> None:
 
         if mode == "0":
             break
+        elif mode in ("1", "2", "3", "4", "7") and not items:
+            print("[!] Liste boş, önce 5 ile şarkı ekleyin.")
         elif mode == "1":
             play_queue(items)
         elif mode == "2":
