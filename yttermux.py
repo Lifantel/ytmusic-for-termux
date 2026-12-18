@@ -220,11 +220,11 @@ def mpv_kv(key: str, value: str) -> str:
     return f"{key}=%{len(value)}%{value}"
 
 
-def build_mpv_cmd(url: str, client: str | None) -> list[str]:
+def build_mpv_cmd(url: str, client: str | None, use_cookies: bool) -> list[str]:
     raw_opts = []
     if client:
         raw_opts.append(mpv_kv("extractor-args", f"youtube:player_client={client}"))
-    if os.path.isfile(COOKIES_FILE):
+    if use_cookies:
         raw_opts.append(mpv_kv("cookies", COOKIES_FILE))
 
     cmd = [
@@ -244,10 +244,14 @@ def play_audio(video_id: str, title: str) -> str:
     url = f"https://www.youtube.com/watch?v={video_id}"
     print(f"\n♪ Çalıyor: {title}\n")
 
-    for n, client in enumerate(PLAYER_CLIENTS, start=1):
-        label = client or "varsayılan"
+    attempts: list[tuple[str | None, bool]] = [(c, False) for c in PLAYER_CLIENTS]
+    if os.path.isfile(COOKIES_FILE):
+        attempts += [(c, True) for c in PLAYER_CLIENTS[:2]]
+
+    for n, (client, use_cookies) in enumerate(attempts, start=1):
+        label = (client or "varsayılan") + (" + çerez" if use_cookies else "")
         try:
-            code = subprocess.call(build_mpv_cmd(url, client))
+            code = subprocess.call(build_mpv_cmd(url, client, use_cookies))
         except KeyboardInterrupt:
             return "interrupted"
 
@@ -256,10 +260,10 @@ def play_audio(video_id: str, title: str) -> str:
         if code == 4:
             return "interrupted"
 
-        if n < len(PLAYER_CLIENTS):
-            print(f"[!] '{label}' istemcisi ile açılamadı, sıradaki deneniyor...")
+        if n < len(attempts):
+            print(f"[!] '{label}' ile açılamadı, sıradaki deneniyor...")
 
-    print(f"[!] Hiçbir istemci çalışmadı, atlanıyor: {title}")
+    print(f"[!] Hiçbir yöntem çalışmadı, atlanıyor: {title}")
     return "failed"
 
 
