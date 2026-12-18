@@ -29,7 +29,7 @@ PLAYER_CLIENTS: list[str | None] = [
     "mweb",
     "ios",
 ]
-AUDIO_FORMAT = "bestaudio/best"
+AUDIO_FORMAT_FALLBACK = "bestaudio/best"
 
 
 def normalize_playlist_url(url: str) -> str:
@@ -220,7 +220,7 @@ def mpv_kv(key: str, value: str) -> str:
     return f"{key}=%{len(value)}%{value}"
 
 
-def build_mpv_cmd(url: str, client: str | None, use_cookies: bool) -> list[str]:
+def build_mpv_cmd(url: str, client: str | None, use_cookies: bool, fmt: str | None) -> list[str]:
     raw_opts = []
     if client:
         raw_opts.append(mpv_kv("extractor-args", f"youtube:player_client={client}"))
@@ -232,8 +232,9 @@ def build_mpv_cmd(url: str, client: str | None, use_cookies: bool) -> list[str]:
         "--no-video",
         "--cache=yes",
         "--demuxer-readahead-secs=20",
-        f"--ytdl-format={AUDIO_FORMAT}",
     ]
+    if fmt:
+        cmd.append(f"--ytdl-format={fmt}")
     if raw_opts:
         cmd.append("--ytdl-raw-options=" + ",".join(raw_opts))
     cmd.append(url)
@@ -244,14 +245,20 @@ def play_audio(video_id: str, title: str) -> str:
     url = f"https://www.youtube.com/watch?v={video_id}"
     print(f"\n♪ Çalıyor: {title}\n")
 
-    attempts: list[tuple[str | None, bool]] = [(c, False) for c in PLAYER_CLIENTS]
+    attempts: list[tuple[str | None, bool, str | None]] = [(c, False, None) for c in PLAYER_CLIENTS]
+    attempts.append((None, False, AUDIO_FORMAT_FALLBACK))
     if os.path.isfile(COOKIES_FILE):
-        attempts += [(c, True) for c in PLAYER_CLIENTS[:2]]
+        attempts.append((None, True, None))
+        attempts.append((None, True, AUDIO_FORMAT_FALLBACK))
 
-    for n, (client, use_cookies) in enumerate(attempts, start=1):
-        label = (client or "varsayılan") + (" + çerez" if use_cookies else "")
+    for n, (client, use_cookies, fmt) in enumerate(attempts, start=1):
+        label = client or "varsayılan"
+        if fmt:
+            label += f" + format({fmt})"
+        if use_cookies:
+            label += " + çerez"
         try:
-            code = subprocess.call(build_mpv_cmd(url, client, use_cookies))
+            code = subprocess.call(build_mpv_cmd(url, client, use_cookies, fmt))
         except KeyboardInterrupt:
             return "interrupted"
 
