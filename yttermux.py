@@ -29,7 +29,7 @@ PLAYER_CLIENTS: list[str | None] = [
     "mweb",
     "ios",
 ]
-AUDIO_FORMAT_FALLBACK = "bestaudio/best"
+AUDIO_FORMAT = "bestaudio/best"
 
 
 def normalize_playlist_url(url: str) -> str:
@@ -249,11 +249,11 @@ def play_audio(video_id: str, title: str) -> str:
     url = f"https://www.youtube.com/watch?v={video_id}"
     print(f"\n♪ Çalıyor: {title}\n")
 
-    attempts: list[tuple[str | None, bool, str | None]] = [(c, False, None) for c in PLAYER_CLIENTS]
-    attempts.append((None, False, AUDIO_FORMAT_FALLBACK))
+    attempts: list[tuple[str | None, bool, str | None]] = [(None, False, AUDIO_FORMAT)]
+    attempts += [(c, False, None) for c in PLAYER_CLIENTS]
     if os.path.isfile(COOKIES_FILE):
+        attempts.append((None, True, AUDIO_FORMAT))
         attempts.append((None, True, None))
-        attempts.append((None, True, AUDIO_FORMAT_FALLBACK))
 
     for n, (client, use_cookies, fmt) in enumerate(attempts, start=1):
         label = client or "varsayılan"
